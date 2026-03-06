@@ -3,6 +3,10 @@ server:
   read_timeout: 5s
   write_timeout: 10s
 
+rate_limit:
+  requests_per_second: 2
+  burst: 3
+
 services:
   - name: users-api
     prefix: /api/users

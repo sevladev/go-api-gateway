@@ -9,9 +9,16 @@ import (
 )
 
 type Config struct {
-	Server   ServerConfig    `yaml:"server"`
-	CORS     CorsConfig      `yaml:"cors"`
-	Services []ServiceConfig `yaml:"services"`
+	Server    ServerConfig    `yaml:"server"`
+	CORS      CorsConfig      `yaml:"cors"`
+	RateLimit RateLimitConfig `yaml:"rate_limit"`
+	Services  []ServiceConfig `yaml:"services"`
+}
+
+type RateLimitConfig struct {
+	RequestsPerSecond int           `yaml:"requests_per_second"`
+	Burst             int           `yaml:"burst"`
+	CleanupInterval   time.Duration `yaml:"cleanup_interval"`
 }
 
 type CorsConfig struct {
@@ -74,6 +81,16 @@ func Load(path string) (*Config, error) {
 	}
 	if cfg.CORS.MaxAge == 0 {
 		cfg.CORS.MaxAge = 3600
+	}
+
+	if cfg.RateLimit.RequestsPerSecond == 0 {
+		cfg.RateLimit.RequestsPerSecond = 100
+	}
+	if cfg.RateLimit.Burst == 0 {
+		cfg.RateLimit.Burst = 20
+	}
+	if cfg.RateLimit.CleanupInterval == 0 {
+		cfg.RateLimit.CleanupInterval = time.Minute
 	}
 
 	for i, svc := range cfg.Services {

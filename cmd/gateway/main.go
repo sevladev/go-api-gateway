@@ -30,9 +30,13 @@ func main() {
 		log.Fatalf("failed to create router: %v", err)
 	}
 
+	ctx, stop := context.WithCancel(context.Background())
+	defer stop()
+
 	handler := middleware.Chain(r,
 		middleware.Logger(),
 		middleware.CORS(cfg.CORS),
+		middleware.RateLimit(ctx, cfg.RateLimit),
 	)
 
 	srv := &http.Server{
