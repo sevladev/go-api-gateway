@@ -36,11 +36,17 @@ func main() {
 	ctx, stop := context.WithCancel(context.Background())
 	defer stop()
 
-	handler := middleware.Chain(r,
+	middlewares := []middleware.Middleware{
 		middleware.Logger(),
 		middleware.CORS(cfg.CORS),
 		middleware.RateLimit(ctx, cfg.RateLimit),
-	)
+	}
+
+	if cfg.Cache.Enabled {
+		middlewares = append(middlewares, middleware.Cache(ctx, cfg.Cache))
+	}
+
+	handler := middleware.Chain(r, middlewares...)
 
 	srv := &http.Server{
 		Addr:         fmt.Sprintf(":%d", cfg.Server.Port),

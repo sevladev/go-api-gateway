@@ -25,3 +25,15 @@ Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJleHAiOjE4MDQyOTc1N
 
 ### Orders - no token (expect 401)
 GET http://localhost:8080/api/orders/456
+
+### ===== CACHE TESTS =====
+
+### Cache MISS - first request (check X-Cache: MISS header)
+GET http://localhost:8080/api/users/login
+
+### Cache HIT - repeat same request (check X-Cache: HIT header)
+GET http://localhost:8080/api/users/login
+
+### Cache bypass - no-cache header (check X-Cache: MISS header)
+GET http://localhost:8080/api/users/login
+Cache-Control: no-cache

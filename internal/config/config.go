@@ -14,7 +14,14 @@ type Config struct {
 	CORS           CorsConfig           `yaml:"cors"`
 	RateLimit      RateLimitConfig      `yaml:"rate_limit"`
 	CircuitBreaker CircuitBreakerConfig `yaml:"circuit_breaker"`
+	Cache          CacheConfig          `yaml:"cache"`
 	Services       []ServiceConfig      `yaml:"services"`
+}
+
+type CacheConfig struct {
+	Enabled    bool          `yaml:"enabled"`
+	TTL        time.Duration `yaml:"ttl"`
+	MaxEntries int           `yaml:"max_entries"`
 }
 
 type AuthConfig struct {
@@ -112,6 +119,13 @@ func Load(path string) (*Config, error) {
 	}
 	if cfg.RateLimit.CleanupInterval == 0 {
 		cfg.RateLimit.CleanupInterval = time.Minute
+	}
+
+	if cfg.Cache.TTL == 0 {
+		cfg.Cache.TTL = 60 * time.Second
+	}
+	if cfg.Cache.MaxEntries == 0 {
+		cfg.Cache.MaxEntries = 10000
 	}
 
 	if secret := os.Getenv("JWT_SECRET"); secret != "" {

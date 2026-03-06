@@ -14,6 +14,11 @@ circuit_breaker:
   failure_threshold: 3
   timeout: 10s
 
+cache:
+  enabled: true
+  ttl: 10s
+  max_entries: 1000
+
 services:
   - name: users-api
     prefix: /api/users
