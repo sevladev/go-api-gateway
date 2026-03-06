@@ -16,6 +16,14 @@ func main() {
 
 	var requestCount atomic.Uint64
 
+	http.HandleFunc("/health", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		json.NewEncoder(w).Encode(map[string]string{
+			"status": "ok",
+			"server": *name,
+		})
+	})
+
 	http.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
 		count := requestCount.Add(1)
 		w.Header().Set("Content-Type", "application/json")

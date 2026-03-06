@@ -37,3 +37,8 @@ GET http://localhost:8080/api/users/login
 ### Cache bypass - no-cache header (check X-Cache: MISS header)
 GET http://localhost:8080/api/users/login
 Cache-Control: no-cache
+
+### ===== HEALTH CHECK =====
+
+### Gateway health - status of all targets
+GET http://localhost:8080/gateway/health

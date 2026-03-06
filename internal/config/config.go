@@ -15,7 +15,16 @@ type Config struct {
 	RateLimit      RateLimitConfig      `yaml:"rate_limit"`
 	CircuitBreaker CircuitBreakerConfig `yaml:"circuit_breaker"`
 	Cache          CacheConfig          `yaml:"cache"`
+	HealthCheck    HealthCheckConfig    `yaml:"health_check"`
 	Services       []ServiceConfig      `yaml:"services"`
+}
+
+type HealthCheckConfig struct {
+	Enabled            bool          `yaml:"enabled"`
+	Path               string        `yaml:"path"`
+	Interval           time.Duration `yaml:"interval"`
+	Timeout            time.Duration `yaml:"timeout"`
+	UnhealthyThreshold int           `yaml:"unhealthy_threshold"`
 }
 
 type CacheConfig struct {
@@ -119,6 +128,19 @@ func Load(path string) (*Config, error) {
 	}
 	if cfg.RateLimit.CleanupInterval == 0 {
 		cfg.RateLimit.CleanupInterval = time.Minute
+	}
+
+	if cfg.HealthCheck.Path == "" {
+		cfg.HealthCheck.Path = "/health"
+	}
+	if cfg.HealthCheck.Interval == 0 {
+		cfg.HealthCheck.Interval = 10 * time.Second
+	}
+	if cfg.HealthCheck.Timeout == 0 {
+		cfg.HealthCheck.Timeout = 2 * time.Second
+	}
+	if cfg.HealthCheck.UnhealthyThreshold == 0 {
+		cfg.HealthCheck.UnhealthyThreshold = 3
 	}
 
 	if cfg.Cache.TTL == 0 {

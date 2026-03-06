@@ -13,6 +13,7 @@ import (
 
 	"github.com/sevladev/go-api-gateway/internal/circuitbreaker"
 	"github.com/sevladev/go-api-gateway/internal/config"
+	"github.com/sevladev/go-api-gateway/internal/health"
 	"github.com/sevladev/go-api-gateway/internal/middleware"
 	"github.com/sevladev/go-api-gateway/internal/router"
 )
@@ -46,11 +47,24 @@ func main() {
 		middlewares = append(middlewares, middleware.Cache(ctx, cfg.Cache))
 	}
 
-	handler := middleware.Chain(r, middlewares...)
+	gatewayHandler := middleware.Chain(r, middlewares...)
+
+	mux := http.NewServeMux()
+
+	if cfg.HealthCheck.Enabled {
+		checker := health.NewChecker(cfg.HealthCheck)
+		for _, tb := range r.Targets {
+			checker.Register(tb.URL, tb.Balancer)
+		}
+		go checker.Start(ctx)
+		mux.Handle("/gateway/health", checker)
+	}
+
+	mux.Handle("/", gatewayHandler)
 
 	srv := &http.Server{
 		Addr:         fmt.Sprintf(":%d", cfg.Server.Port),
-		Handler:      handler,
+		Handler:      mux,
 		ReadTimeout:  cfg.Server.ReadTimeout,
 		WriteTimeout: cfg.Server.WriteTimeout,
 	}
@@ -68,10 +82,10 @@ func main() {
 
 	log.Println("[gateway] shutting down...")
 
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	shutdownCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 
-	if err := srv.Shutdown(ctx); err != nil {
+	if err := srv.Shutdown(shutdownCtx); err != nil {
 		log.Fatalf("shutdown error: %v", err)
 	}
 

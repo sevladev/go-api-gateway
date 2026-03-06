@@ -16,10 +16,17 @@ import (
 type route struct {
 	prefix  string
 	handler http.Handler
+	targets []TargetBalancer
+}
+
+type TargetBalancer struct {
+	URL      string
+	Balancer balancer.Balancer
 }
 
 type Router struct {
-	routes []route
+	routes   []route
+	Targets  []TargetBalancer
 }
 
 func New(cfg *config.Config, cbManager *circuitbreaker.Manager) (*Router, error) {
@@ -68,6 +75,11 @@ func New(cfg *config.Config, cbManager *circuitbreaker.Manager) (*Router, error)
 		for _, t := range svc.Targets {
 			targetURLs = append(targetURLs, t.URL)
 		}
+		for _, t := range svc.Targets {
+			routes[len(routes)-1].targets = append(routes[len(routes)-1].targets,
+				TargetBalancer{URL: t.URL, Balancer: b})
+		}
+
 		log.Printf("[router] %s -> %v (%s)", svc.Prefix, targetURLs, strategy)
 	}
 
@@ -75,7 +87,12 @@ func New(cfg *config.Config, cbManager *circuitbreaker.Manager) (*Router, error)
 		return len(routes[i].prefix) > len(routes[j].prefix)
 	})
 
-	return &Router{routes: routes}, nil
+	var allTargets []TargetBalancer
+	for _, rt := range routes {
+		allTargets = append(allTargets, rt.targets...)
+	}
+
+	return &Router{routes: routes, Targets: allTargets}, nil
 }
 
 func (r *Router) ServeHTTP(w http.ResponseWriter, req *http.Request) {

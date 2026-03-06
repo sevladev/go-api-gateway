@@ -19,6 +19,13 @@ cache:
   ttl: 10s
   max_entries: 1000
 
+health_check:
+  enabled: true
+  path: /health
+  interval: 5s
+  timeout: 2s
+  unhealthy_threshold: 3
+
 services:
   - name: users-api
     prefix: /api/users
