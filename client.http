@@ -1,0 +1,27 @@
+### Public path - no auth needed
+GET http://localhost:8080/api/users/login
+
+### Public path - register
+GET http://localhost:8080/api/users/register
+
+### Protected route - no token (expect 401)
+GET http://localhost:8080/api/users/1
+
+### Protected route - invalid token (expect 401)
+GET http://localhost:8080/api/users/1
+Authorization: Bearer invalid-token-here
+
+### Protected route - expired token (expect 401)
+GET http://localhost:8080/api/users/1
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJleHAiOjE3NzI3NjE1ODAsImlzcyI6ImdvLWFwaS1nYXRld2F5Iiwic3ViIjoidXNlci0xMjMifQ.SzHyaXtNDnsObSwm8SVPsFfRTxwPl_JpnuMKjAavJCI
+
+### Protected route - valid token (expect 200)
+GET http://localhost:8080/api/users/1
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJleHAiOjE4MDQyOTc1NzMsImlzcyI6ImdvLWFwaS1nYXRld2F5Iiwic3ViIjoidXNlci0xMjMifQ.MKdkdnErusZm6kFZVTo8ONTiCnDVW2IOOoByQuGdbuA
+
+### Orders - protected route with valid token (expect 200)
+GET http://localhost:8080/api/orders/456
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJleHAiOjE4MDQyOTc1NzMsImlzcyI6ImdvLWFwaS1nYXRld2F5Iiwic3ViIjoidXNlci0xMjMifQ.MKdkdnErusZm6kFZVTo8ONTiCnDVW2IOOoByQuGdbuA
+
+### Orders - no token (expect 401)
+GET http://localhost:8080/api/orders/456

@@ -28,7 +28,7 @@ func main() {
 
 	cbManager := circuitbreaker.NewManager(cfg.CircuitBreaker)
 
-	r, err := router.New(cfg.Services, cbManager)
+	r, err := router.New(cfg, cbManager)
 	if err != nil {
 		log.Fatalf("failed to create router: %v", err)
 	}

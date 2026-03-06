@@ -3,6 +3,9 @@ server:
   read_timeout: 5s
   write_timeout: 10s
 
+auth:
+  issuer: go-api-gateway
+
 rate_limit:
   requests_per_second: 5
   burst: 3
@@ -16,6 +19,10 @@ services:
     prefix: /api/users
     strip_prefix: true
     strategy: round-robin
+    auth_required: true
+    public_paths:
+      - /api/users/login
+      - /api/users/register
     targets:
       - url: http://localhost:3001
         weight: 1
@@ -25,6 +32,7 @@ services:
   - name: orders-api
     prefix: /api/orders
     strip_prefix: true
+    auth_required: true
     targets:
       - url: http://localhost:4001
         weight: 1

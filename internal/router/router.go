@@ -9,6 +9,7 @@ import (
 	"github.com/sevladev/go-api-gateway/internal/balancer"
 	"github.com/sevladev/go-api-gateway/internal/circuitbreaker"
 	"github.com/sevladev/go-api-gateway/internal/config"
+	"github.com/sevladev/go-api-gateway/internal/middleware"
 	"github.com/sevladev/go-api-gateway/internal/proxy"
 )
 
@@ -21,10 +22,10 @@ type Router struct {
 	routes []route
 }
 
-func New(services []config.ServiceConfig, cbManager *circuitbreaker.Manager) (*Router, error) {
+func New(cfg *config.Config, cbManager *circuitbreaker.Manager) (*Router, error) {
 	var routes []route
 
-	for _, svc := range services {
+	for _, svc := range cfg.Services {
 		b := balancer.New(svc.Strategy, svc.Targets)
 
 		stripPrefix := ""
@@ -42,9 +43,20 @@ func New(services []config.ServiceConfig, cbManager *circuitbreaker.Manager) (*R
 			return nil, err
 		}
 
+		var handler http.Handler = pool
+
+		if svc.AuthRequired && cfg.Auth.Secret != "" {
+			handler = middleware.Auth(
+				[]byte(cfg.Auth.Secret),
+				cfg.Auth.Issuer,
+				svc.PublicPaths,
+			)(handler)
+			log.Printf("[auth] %s requires authentication (public: %v)", svc.Prefix, svc.PublicPaths)
+		}
+
 		routes = append(routes, route{
 			prefix:  svc.Prefix,
-			handler: pool,
+			handler: handler,
 		})
 
 		strategy := svc.Strategy

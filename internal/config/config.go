@@ -10,10 +10,16 @@ import (
 
 type Config struct {
 	Server         ServerConfig         `yaml:"server"`
+	Auth           AuthConfig           `yaml:"auth"`
 	CORS           CorsConfig           `yaml:"cors"`
 	RateLimit      RateLimitConfig      `yaml:"rate_limit"`
 	CircuitBreaker CircuitBreakerConfig `yaml:"circuit_breaker"`
 	Services       []ServiceConfig      `yaml:"services"`
+}
+
+type AuthConfig struct {
+	Secret string `yaml:"secret"`
+	Issuer string `yaml:"issuer"`
 }
 
 type CircuitBreakerConfig struct {
@@ -41,11 +47,13 @@ type ServerConfig struct {
 }
 
 type ServiceConfig struct {
-	Name        string         `yaml:"name"`
-	Prefix      string         `yaml:"prefix"`
-	StripPrefix bool           `yaml:"strip_prefix"`
-	Strategy    string         `yaml:"strategy"`
-	Targets     []TargetConfig `yaml:"targets"`
+	Name         string         `yaml:"name"`
+	Prefix       string         `yaml:"prefix"`
+	StripPrefix  bool           `yaml:"strip_prefix"`
+	Strategy     string         `yaml:"strategy"`
+	AuthRequired bool           `yaml:"auth_required"`
+	PublicPaths  []string       `yaml:"public_paths"`
+	Targets      []TargetConfig `yaml:"targets"`
 }
 
 type TargetConfig struct {
@@ -104,6 +112,10 @@ func Load(path string) (*Config, error) {
 	}
 	if cfg.RateLimit.CleanupInterval == 0 {
 		cfg.RateLimit.CleanupInterval = time.Minute
+	}
+
+	if secret := os.Getenv("JWT_SECRET"); secret != "" {
+		cfg.Auth.Secret = secret
 	}
 
 	for i, svc := range cfg.Services {
