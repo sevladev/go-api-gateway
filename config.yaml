@@ -4,8 +4,12 @@ server:
   write_timeout: 10s
 
 rate_limit:
-  requests_per_second: 2
+  requests_per_second: 5
   burst: 3
+
+circuit_breaker:
+  failure_threshold: 3
+  timeout: 10s
 
 services:
   - name: users-api

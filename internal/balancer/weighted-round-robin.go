@@ -71,3 +71,15 @@ func (wrr *WeightedRoundRobin) RemoveTarget(url string) {
 		}
 	}
 }
+
+func (wrr *WeightedRoundRobin) SetAlive(url string, alive bool) {
+	wrr.mu.Lock()
+	defer wrr.mu.Unlock()
+
+	for _, wt := range wrr.targets {
+		if wt.target.URL == url {
+			wt.target.Alive = alive
+			return
+		}
+	}
+}

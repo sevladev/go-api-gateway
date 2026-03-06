@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/sevladev/go-api-gateway/internal/balancer"
+	"github.com/sevladev/go-api-gateway/internal/circuitbreaker"
 	"github.com/sevladev/go-api-gateway/internal/config"
 	"github.com/sevladev/go-api-gateway/internal/proxy"
 )
@@ -20,7 +21,7 @@ type Router struct {
 	routes []route
 }
 
-func New(services []config.ServiceConfig) (*Router, error) {
+func New(services []config.ServiceConfig, cbManager *circuitbreaker.Manager) (*Router, error) {
 	var routes []route
 
 	for _, svc := range services {
@@ -36,7 +37,7 @@ func New(services []config.ServiceConfig) (*Router, error) {
 			targets = append(targets, balancer.Target{URL: t.URL, Weight: t.Weight, Alive: true})
 		}
 
-		pool, err := proxy.NewProxyPool(b, stripPrefix, targets)
+		pool, err := proxy.NewProxyPool(b, cbManager, stripPrefix, targets)
 		if err != nil {
 			return nil, err
 		}

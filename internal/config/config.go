@@ -9,10 +9,16 @@ import (
 )
 
 type Config struct {
-	Server    ServerConfig    `yaml:"server"`
-	CORS      CorsConfig      `yaml:"cors"`
-	RateLimit RateLimitConfig `yaml:"rate_limit"`
-	Services  []ServiceConfig `yaml:"services"`
+	Server         ServerConfig         `yaml:"server"`
+	CORS           CorsConfig           `yaml:"cors"`
+	RateLimit      RateLimitConfig      `yaml:"rate_limit"`
+	CircuitBreaker CircuitBreakerConfig `yaml:"circuit_breaker"`
+	Services       []ServiceConfig      `yaml:"services"`
+}
+
+type CircuitBreakerConfig struct {
+	FailureThreshold int           `yaml:"failure_threshold"`
+	Timeout          time.Duration `yaml:"timeout"`
 }
 
 type RateLimitConfig struct {
@@ -81,6 +87,13 @@ func Load(path string) (*Config, error) {
 	}
 	if cfg.CORS.MaxAge == 0 {
 		cfg.CORS.MaxAge = 3600
+	}
+
+	if cfg.CircuitBreaker.FailureThreshold == 0 {
+		cfg.CircuitBreaker.FailureThreshold = 5
+	}
+	if cfg.CircuitBreaker.Timeout == 0 {
+		cfg.CircuitBreaker.Timeout = 30 * time.Second
 	}
 
 	if cfg.RateLimit.RequestsPerSecond == 0 {

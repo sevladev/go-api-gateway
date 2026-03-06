@@ -53,3 +53,15 @@ func (rr *RoundRobin) RemoveTarget(url string) {
 		}
 	}
 }
+
+func (rr *RoundRobin) SetAlive(url string, alive bool) {
+	rr.mu.RLock()
+	defer rr.mu.RUnlock()
+
+	for _, t := range rr.targets {
+		if t.URL == url {
+			t.Alive = alive
+			return
+		}
+	}
+}

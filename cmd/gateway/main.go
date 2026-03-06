@@ -11,6 +11,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/sevladev/go-api-gateway/internal/circuitbreaker"
 	"github.com/sevladev/go-api-gateway/internal/config"
 	"github.com/sevladev/go-api-gateway/internal/middleware"
 	"github.com/sevladev/go-api-gateway/internal/router"
@@ -25,7 +26,9 @@ func main() {
 		log.Fatalf("failed to load config: %v", err)
 	}
 
-	r, err := router.New(cfg.Services)
+	cbManager := circuitbreaker.NewManager(cfg.CircuitBreaker)
+
+	r, err := router.New(cfg.Services, cbManager)
 	if err != nil {
 		log.Fatalf("failed to create router: %v", err)
 	}

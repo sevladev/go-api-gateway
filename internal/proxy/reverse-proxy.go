@@ -10,20 +10,25 @@ import (
 	"sync"
 
 	"github.com/sevladev/go-api-gateway/internal/balancer"
+	"github.com/sevladev/go-api-gateway/internal/circuitbreaker"
 )
 
 type ProxyPool struct {
 	proxies     map[string]*httputil.ReverseProxy
 	balancer    balancer.Balancer
+	cbManager   *circuitbreaker.Manager
 	stripPrefix string
+	targetCount int
 	mu          sync.RWMutex
 }
 
-func NewProxyPool(b balancer.Balancer, stripPrefix string, targets []balancer.Target) (*ProxyPool, error) {
+func NewProxyPool(b balancer.Balancer, cbManager *circuitbreaker.Manager, stripPrefix string, targets []balancer.Target) (*ProxyPool, error) {
 	pool := &ProxyPool{
 		proxies:     make(map[string]*httputil.ReverseProxy),
 		balancer:    b,
+		cbManager:   cbManager,
 		stripPrefix: stripPrefix,
+		targetCount: len(targets),
 	}
 
 	for _, t := range targets {
@@ -40,6 +45,8 @@ func (p *ProxyPool) addProxy(targetURL string) error {
 	if err != nil {
 		return fmt.Errorf("parsing target url %q: %w", targetURL, err)
 	}
+
+	cb := p.cbManager.Get(targetURL)
 
 	rp := &httputil.ReverseProxy{
 		Director: func(req *http.Request) {
@@ -64,7 +71,16 @@ func (p *ProxyPool) addProxy(targetURL string) error {
 
 			req.Header.Set("X-Forwarded-Host", req.Host)
 		},
+		ModifyResponse: func(resp *http.Response) error {
+			if resp.StatusCode >= 500 {
+				cb.RecordFailure()
+			} else {
+				cb.RecordSuccess()
+			}
+			return nil
+		},
 		ErrorHandler: func(w http.ResponseWriter, req *http.Request, err error) {
+			cb.RecordFailure()
 			log.Printf("[proxy] error forwarding to %s: %v", target.Host, err)
 			http.Error(w, "bad gateway", http.StatusBadGateway)
 		},
@@ -78,21 +94,28 @@ func (p *ProxyPool) addProxy(targetURL string) error {
 }
 
 func (p *ProxyPool) ServeHTTP(w http.ResponseWriter, req *http.Request) {
-	target := p.balancer.Next()
-	if target == nil {
-		http.Error(w, "service unavailable", http.StatusServiceUnavailable)
+	for i := 0; i < p.targetCount; i++ {
+		target := p.balancer.Next()
+		if target == nil {
+			break
+		}
+
+		cb := p.cbManager.Get(target.URL)
+		if !cb.Allow() {
+			continue
+		}
+
+		p.mu.RLock()
+		rp, ok := p.proxies[target.URL]
+		p.mu.RUnlock()
+
+		if !ok {
+			continue
+		}
+
+		rp.ServeHTTP(w, req)
 		return
 	}
 
-	p.mu.RLock()
-	rp, ok := p.proxies[target.URL]
-	p.mu.RUnlock()
-
-	if !ok {
-		http.Error(w, "service unavailable", http.StatusServiceUnavailable)
-		return
-	}
-
-	rp.ServeHTTP(w, req)
+	http.Error(w, "service unavailable", http.StatusServiceUnavailable)
 }
-

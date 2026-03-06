@@ -12,6 +12,7 @@ type Balancer interface {
 	Next() *Target
 	AddTarget(target *Target)
 	RemoveTarget(url string)
+	SetAlive(url string, alive bool)
 }
 
 func New(strategy string, targets []config.TargetConfig) Balancer {
