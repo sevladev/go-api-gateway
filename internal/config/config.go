@@ -1,0 +1,70 @@
+package config
+
+import (
+	"fmt"
+	"os"
+	"time"
+
+	"gopkg.in/yaml.v3"
+)
+
+type Config struct {
+	Server   ServerConfig    `yaml:"server"`
+	Services []ServiceConfig `yaml:"services"`
+}
+
+type ServerConfig struct {
+	Port         int           `yaml:"port"`
+	ReadTimeout  time.Duration `yaml:"read_timeout"`
+	WriteTimeout time.Duration `yaml:"write_timeout"`
+}
+
+type ServiceConfig struct {
+	Name        string         `yaml:"name"`
+	Prefix      string         `yaml:"prefix"`
+	StripPrefix bool           `yaml:"strip_prefix"`
+	Targets     []TargetConfig `yaml:"targets"`
+}
+
+type TargetConfig struct {
+	URL    string `yaml:"url"`
+	Weight int    `yaml:"weight"`
+}
+
+func Load(path string) (*Config, error) {
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return nil, fmt.Errorf("reading config file: %w", err)
+	}
+
+	var cfg Config
+	if err := yaml.Unmarshal(data, &cfg); err != nil {
+		return nil, fmt.Errorf("parsing config file: %w", err)
+	}
+
+	if cfg.Server.Port == 0 {
+		cfg.Server.Port = 8080
+	}
+
+	if cfg.Server.ReadTimeout == 0 {
+		cfg.Server.ReadTimeout = 5 * time.Second
+	}
+
+	if cfg.Server.WriteTimeout == 0 {
+		cfg.Server.WriteTimeout = 10 * time.Second
+	}
+
+	for i, svc := range cfg.Services {
+		if svc.Name == "" {
+			return nil, fmt.Errorf("service at index %d has no name", i)
+		}
+		if svc.Prefix == "" {
+			return nil, fmt.Errorf("service %q has no prefix", svc.Name)
+		}
+		if len(svc.Targets) == 0 {
+			return nil, fmt.Errorf("service %q has no targets", svc.Name)
+		}
+	}
+
+	return &cfg, nil
+}

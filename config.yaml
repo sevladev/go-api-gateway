@@ -1,0 +1,21 @@
+server:
+  port: 8080
+  read_timeout: 5s
+  write_timeout: 10s
+
+services:
+  - name: users-api
+    prefix: /api/users
+    strip_prefix: true
+    targets:
+      - url: http://localhost:3001
+        weight: 1
+      - url: http://localhost:3002
+        weight: 1
+
+  - name: orders-api
+    prefix: /api/orders
+    strip_prefix: true
+    targets:
+      - url: http://localhost:4001
+        weight: 1
