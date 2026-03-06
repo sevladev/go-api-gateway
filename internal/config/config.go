@@ -23,6 +23,7 @@ type ServiceConfig struct {
 	Name        string         `yaml:"name"`
 	Prefix      string         `yaml:"prefix"`
 	StripPrefix bool           `yaml:"strip_prefix"`
+	Strategy    string         `yaml:"strategy"`
 	Targets     []TargetConfig `yaml:"targets"`
 }
 

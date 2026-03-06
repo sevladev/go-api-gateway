@@ -7,6 +7,7 @@ services:
   - name: users-api
     prefix: /api/users
     strip_prefix: true
+    strategy: round-robin
     targets:
       - url: http://localhost:3001
         weight: 1

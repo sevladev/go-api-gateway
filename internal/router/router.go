@@ -6,14 +6,14 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/sevladev/go-api-gateway/internal/balancer"
 	"github.com/sevladev/go-api-gateway/internal/config"
 	"github.com/sevladev/go-api-gateway/internal/proxy"
 )
 
 type route struct {
-	prefix      string
-	stripPrefix string
-	handler     http.Handler
+	prefix  string
+	handler http.Handler
 }
 
 type Router struct {
@@ -24,25 +24,38 @@ func New(services []config.ServiceConfig) (*Router, error) {
 	var routes []route
 
 	for _, svc := range services {
-		target := svc.Targets[0]
+		b := balancer.New(svc.Strategy, svc.Targets)
 
 		stripPrefix := ""
 		if svc.StripPrefix {
 			stripPrefix = svc.Prefix
 		}
 
-		handler, err := proxy.NewProxy(target.URL, stripPrefix)
+		var targets []balancer.Target
+		for _, t := range svc.Targets {
+			targets = append(targets, balancer.Target{URL: t.URL, Weight: t.Weight, Alive: true})
+		}
+
+		pool, err := proxy.NewProxyPool(b, stripPrefix, targets)
 		if err != nil {
 			return nil, err
 		}
 
 		routes = append(routes, route{
-			prefix:      svc.Prefix,
-			stripPrefix: stripPrefix,
-			handler:     handler,
+			prefix:  svc.Prefix,
+			handler: pool,
 		})
 
-		log.Printf("[router] %s -> %s", svc.Prefix, target.URL)
+		strategy := svc.Strategy
+		if strategy == "" {
+			strategy = "round-robin"
+		}
+
+		var targetURLs []string
+		for _, t := range svc.Targets {
+			targetURLs = append(targetURLs, t.URL)
+		}
+		log.Printf("[router] %s -> %v (%s)", svc.Prefix, targetURLs, strategy)
 	}
 
 	sort.Slice(routes, func(i, j int) bool {
