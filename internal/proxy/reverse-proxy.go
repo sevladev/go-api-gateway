@@ -1,7 +1,6 @@
 package proxy
 
 import (
-	"crypto/rand"
 	"fmt"
 	"log"
 	"net/http"
@@ -64,10 +63,6 @@ func (p *ProxyPool) addProxy(targetURL string) error {
 			}
 
 			req.Header.Set("X-Forwarded-Host", req.Host)
-
-			if req.Header.Get("X-Request-ID") == "" {
-				req.Header.Set("X-Request-ID", generateRequestID())
-			}
 		},
 		ErrorHandler: func(w http.ResponseWriter, req *http.Request, err error) {
 			log.Printf("[proxy] error forwarding to %s: %v", target.Host, err)
@@ -101,8 +96,3 @@ func (p *ProxyPool) ServeHTTP(w http.ResponseWriter, req *http.Request) {
 	rp.ServeHTTP(w, req)
 }
 
-func generateRequestID() string {
-	b := make([]byte, 8)
-	rand.Read(b)
-	return fmt.Sprintf("%x", b)
-}

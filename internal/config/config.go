@@ -10,7 +10,15 @@ import (
 
 type Config struct {
 	Server   ServerConfig    `yaml:"server"`
+	CORS     CorsConfig      `yaml:"cors"`
 	Services []ServiceConfig `yaml:"services"`
+}
+
+type CorsConfig struct {
+	AllowedOrigins []string `yaml:"allowed_origins"`
+	AllowedMethods []string `yaml:"allowed_methods"`
+	AllowedHeaders []string `yaml:"allowed_headers"`
+	MaxAge         int      `yaml:"max_age"`
 }
 
 type ServerConfig struct {
@@ -53,6 +61,19 @@ func Load(path string) (*Config, error) {
 
 	if cfg.Server.WriteTimeout == 0 {
 		cfg.Server.WriteTimeout = 10 * time.Second
+	}
+
+	if len(cfg.CORS.AllowedOrigins) == 0 {
+		cfg.CORS.AllowedOrigins = []string{"*"}
+	}
+	if len(cfg.CORS.AllowedMethods) == 0 {
+		cfg.CORS.AllowedMethods = []string{"GET", "POST", "PUT", "DELETE", "OPTIONS"}
+	}
+	if len(cfg.CORS.AllowedHeaders) == 0 {
+		cfg.CORS.AllowedHeaders = []string{"Content-Type", "Authorization"}
+	}
+	if cfg.CORS.MaxAge == 0 {
+		cfg.CORS.MaxAge = 3600
 	}
 
 	for i, svc := range cfg.Services {

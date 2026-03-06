@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/sevladev/go-api-gateway/internal/config"
+	"github.com/sevladev/go-api-gateway/internal/middleware"
 	"github.com/sevladev/go-api-gateway/internal/router"
 )
 
@@ -29,9 +30,14 @@ func main() {
 		log.Fatalf("failed to create router: %v", err)
 	}
 
+	handler := middleware.Chain(r,
+		middleware.Logger(),
+		middleware.CORS(cfg.CORS),
+	)
+
 	srv := &http.Server{
 		Addr:         fmt.Sprintf(":%d", cfg.Server.Port),
-		Handler:      r,
+		Handler:      handler,
 		ReadTimeout:  cfg.Server.ReadTimeout,
 		WriteTimeout: cfg.Server.WriteTimeout,
 	}
